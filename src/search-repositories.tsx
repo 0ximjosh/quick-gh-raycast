@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { configPath, readConfig, repositoryCount } from "./config";
 import { formatError } from "./format-error";
 import { syncRepositories } from "./github";
+import AddLink from "./add-link";
 import { readLinks } from "./links";
 import type { Config, CustomLink, Repository } from "./types";
 
@@ -70,13 +71,13 @@ export default function SearchRepositories() {
           <List.EmptyView
             title="Couldn't read repositories"
             description={error}
-            actions={<MaintenanceActions onSync={sync} />}
+            actions={<MaintenanceActions onSync={sync} onLinksChanged={() => void load()} />}
           />
         ) : (
           <List.EmptyView
             title={emptyTitle(config, searchTotal)}
             description={emptyDescription(config, searchTotal)}
-            actions={<MaintenanceActions onSync={sync} />}
+            actions={<MaintenanceActions onSync={sync} onLinksChanged={() => void load()} />}
           />
         ))}
       {links.map((link) => (
@@ -94,7 +95,7 @@ export default function SearchRepositories() {
                 <Action.CopyToClipboard title="Copy URL" content={link.url} />
               </ActionPanel.Section>
               <ActionPanel.Section>
-                <AddLinkAction />
+                <AddLinkAction onPop={() => void load()} />
               </ActionPanel.Section>
             </ActionPanel>
           }
@@ -116,7 +117,7 @@ export default function SearchRepositories() {
                 <Action.CopyToClipboard title="Copy Repository Name" content={repository.fullName} />
               </ActionPanel.Section>
               <ActionPanel.Section>
-                <AddLinkAction />
+                <AddLinkAction onPop={() => void load()} />
                 <Action title="Sync Repositories" icon={Icon.ArrowClockwise} onAction={() => void sync()} />
                 <Action
                   title="Organization Settings"
@@ -132,21 +133,15 @@ export default function SearchRepositories() {
   );
 }
 
-function AddLinkAction() {
-  return (
-    <Action
-      title="Add Link"
-      icon={Icon.Link}
-      onAction={() => void launchCommand({ name: "add-link", type: LaunchType.UserInitiated })}
-    />
-  );
+function AddLinkAction({ onPop }: { onPop: () => void }) {
+  return <Action.Push title="Add Link" icon={Icon.Link} target={<AddLink returnToParent />} onPop={onPop} />;
 }
 
-function MaintenanceActions({ onSync }: { onSync: () => void }) {
+function MaintenanceActions({ onSync, onLinksChanged }: { onSync: () => void; onLinksChanged: () => void }) {
   return (
     <ActionPanel>
       <Action title="Sync Repositories" icon={Icon.ArrowClockwise} onAction={onSync} />
-      <AddLinkAction />
+      <AddLinkAction onPop={onLinksChanged} />
       <Action
         title="Organization Settings"
         icon={Icon.Gear}

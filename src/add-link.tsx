@@ -1,9 +1,10 @@
-import { Action, ActionPanel, Form, Icon, Toast, popToRoot, showToast } from "@raycast/api";
+import { Action, ActionPanel, Form, Icon, Toast, popToRoot, showToast, useNavigation } from "@raycast/api";
 import { useState } from "react";
 import { formatError } from "./format-error";
 import { addLink, validateLink, validateName } from "./links";
 
-export default function AddLink() {
+export default function AddLink({ returnToParent = false }: { returnToParent?: boolean }) {
+  const { pop } = useNavigation();
   const [nameError, setNameError] = useState<string | undefined>();
   const [linkError, setLinkError] = useState<string | undefined>();
 
@@ -19,6 +20,10 @@ export default function AddLink() {
     try {
       const entry = await addLink(values.name, values.link);
       await showToast({ style: Toast.Style.Success, title: `Added ${entry.name}`, message: entry.url });
+      if (returnToParent) {
+        pop();
+        return;
+      }
       await popToRoot();
     } catch (error) {
       await showToast({ style: Toast.Style.Failure, title: "Couldn't add link", message: formatError(error) });
@@ -27,6 +32,7 @@ export default function AddLink() {
 
   return (
     <Form
+      navigationTitle="Add Link"
       actions={
         <ActionPanel>
           <Action.SubmitForm title="Add Link" icon={Icon.Link} onSubmit={submit} />
